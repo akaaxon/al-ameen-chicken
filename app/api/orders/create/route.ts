@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { supabaseChicken } from "@/lib/supabase";
 import { getPoints, normalizePhone } from "@/lib/loyalty-server";
 import { DELIVERY_FEE } from "@/lib/loyalty";
+import { notifyNewOrder } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,9 @@ export async function POST(req: Request) {
       if (known) return NextResponse.json({ error: ORDER_ERRORS[known] }, { status: 409 });
       throw error;
     }
+
+    // Alert the shop on Telegram after the response is sent, so the customer never waits on it.
+    after(() => notifyNewOrder(order));
 
     return NextResponse.json({
       id: order.id, // kept by the browser to check this order's status later
