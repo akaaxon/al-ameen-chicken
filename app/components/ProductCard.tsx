@@ -1,21 +1,11 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { getCdnUrl } from "@/lib/cdn";
 
 export interface Product { id: string; category_id: string; name: string; price: number; image_url: string; description: string; }
 
 export default function ProductCard({ product, onAdd }: { product: Product, onAdd: () => void }) {
   const [isImageLoading, setIsImageLoading] = useState(true);
-
-  // A simple helper function to swap the domain
-const getCdnUrl = (originalUrl: string) => {
-  if (!originalUrl) return "https://placehold.co/600x600/171717/FFFFFF/webp?text=MenuItem";
-  
-  // This replaces the Supabase domain with your CDN domain
-  return originalUrl.replace(
-    /https:\/\/[^/]+/, 
-    "https://cdn.akaaxon.workers.dev"
-  );
-};
 
   return (
     <div className="menu-card group relative flex flex-col bg-neutral-900/20 rounded-[1.5rem] md:rounded-[2.5rem] p-2.5 pb-3 md:p-4 md:pb-5 border border-white/5 hover:border-[#F3494A]/40 transition-all duration-500 hover:bg-neutral-900/40 h-full">

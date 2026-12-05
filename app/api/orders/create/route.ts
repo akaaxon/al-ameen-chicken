@@ -15,21 +15,56 @@ const ORDER_ERRORS: Record<string, string> = {
   not_enough_points: "You don't have enough points for that reward.",
 };
 
+// Spam guard: max orders per hour from one phone, and from one IP. The IP limit
+// is higher because many customers can share one (home Wi-Fi, mobile carriers).
+const MAX_PER_PHONE = 3;
+const MAX_PER_IP = 10;
+const TOO_MANY = "Too many orders in a short time. Please call us to order.";
+
+// Name is optional at checkout. Without one, keep the name this phone used
+// before (place_order would otherwise overwrite it with an empty one).
+async function nameFor(phone: string, typed: unknown) {
+  const name = typeof typed === "string" ? typed.trim() : "";
+  if (name) return name;
+  const { data } = await supabaseChicken.from("customers").select("name").eq("phone", phone).maybeSingle();
+  return data?.name ?? "";
+}
+
+async function recentOrders(column: "phone" | "ip", value: string) {
+  const { count, error } = await supabaseChicken
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq(column, value)
+    .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function POST(req: Request) {
   try {
     const { name, phone: rawPhone, address, items, prize_id } = await req.json();
     const phone = normalizePhone(rawPhone);
 
-    if (typeof name !== "string" || name.trim().length < 2 || !phone || typeof address !== "string" || address.trim().length < 4) {
-      return NextResponse.json({ error: "Name, phone and address are required" }, { status: 400 });
+    if (!phone || typeof address !== "string" || address.trim().length < 4) {
+      return NextResponse.json({ error: "Phone and address are required" }, { status: 400 });
     }
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: ORDER_ERRORS.empty_cart }, { status: 400 });
     }
 
+    // Vercel puts the client's IP first
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || null;
+    const [byPhone, byIp] = await Promise.all([
+      recentOrders("phone", phone),
+      ip ? recentOrders("ip", ip) : 0,
+    ]);
+    if (byPhone >= MAX_PER_PHONE || byIp >= MAX_PER_IP) {
+      return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+    }
+
     const { data: order, error } = await supabaseChicken.rpc("place_order", {
       p_phone: phone,
-      p_name: name.trim(),
+      p_name: await nameFor(phone, name),
       p_address: address.trim(),
       p_items: (items as { id: unknown; quantity: unknown }[]).map((i) => ({ product_id: String(i.id), quantity: Number(i.quantity) })),
       p_prize_id: prize_id || null,
@@ -41,6 +76,8 @@ export async function POST(req: Request) {
       if (known) return NextResponse.json({ error: ORDER_ERRORS[known] }, { status: 409 });
       throw error;
     }
+
+    if (ip) await supabaseChicken.from("orders").update({ ip }).eq("id", order.id);
 
     // Alert the shop on Telegram after the response is sent, so the customer never waits on it.
     after(() => notifyNewOrder(order));

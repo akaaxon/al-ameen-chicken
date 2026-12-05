@@ -9,7 +9,6 @@ import {
   Phone,
   Minus,
   Trash2,
-  ArrowLeft,
   MapPin,
   User,
   Check,
@@ -20,6 +19,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { CartItem } from "@/hooks/useCart";
 import PointsProgress from "./PointsProgress";
+import { getCdnUrl } from "@/lib/cdn";
 import {
   readSavedCustomer,
   saveCustomer,
@@ -82,7 +82,7 @@ export default function CartDrawer({
   removeFromCart,
   clearCart,
 }: Props) {
-  const [step, setStep] = useState<"cart" | "form" | "done">("cart");
+  const [step, setStep] = useState<"cart" | "done">("cart");
   const [details, setDetails] = useState<CustomerDetails>({
     name: "",
     phone: "",
@@ -96,6 +96,7 @@ export default function CartDrawer({
   const [prizeId, setPrizeId] = useState<string | null>(null);
 
   const [placing, setPlacing] = useState(false);
+  const [showErrors, setShowErrors] = useState(false); // after a Place Order tap with something missing
   const [orderError, setOrderError] = useState("");
   const [result, setResult] = useState<OrderResult | null>(null);
 
@@ -106,6 +107,7 @@ export default function CartDrawer({
     if (isOpen) {
       setStep("cart");
       setOrderError("");
+      setShowErrors(false);
       const saved = details.phone ? null : readSavedCustomer();
       if (saved) setDetails(saved);
     }
@@ -136,16 +138,22 @@ export default function CartDrawer({
   const rate = loyalty?.dollars_per_point ?? 1;
   const carry = loyalty?.spend_carry ?? 0;
   const totals = previewTotals(cartTotal, selectedPrize, rate, carry);
-  const bagTotals = previewTotals(cartTotal, null, rate, carry); // rewards are picked at checkout
 
-  // ✅ Form is valid only if all fields are filled AND phone is valid
-  const isValid =
-    details.name.trim().length > 1 &&
-    phoneValid &&
-    details.address.trim().length > 3;
+  // Only phone and address are required; the shop calls to confirm anyway
+  const errors = {
+    phone: phoneValid ? "" : details.phone ? "Check your phone number" : "Enter your phone number",
+    address: details.address.trim().length > 3 ? "" : "Enter your delivery address",
+  };
+  const isValid = !errors.phone && !errors.address;
 
   // ✅ Place the order on the website (first order also saves the customer)
   const handleCheckout = async () => {
+    if (!isValid) {
+      // Say what's missing and jump to it, instead of a button that does nothing
+      setShowErrors(true);
+      document.querySelector<HTMLElement>(`[name="${errors.phone ? "phone" : "address"}"]`)?.focus();
+      return;
+    }
     setPlacing(true);
     setOrderError("");
     try {
@@ -198,16 +206,9 @@ export default function CartDrawer({
       >
         {/* HEADER */}
         <div className="p-6 flex items-center justify-between border-b border-white/5">
-          <div className="flex items-center gap-3">
-            {step === "form" && (
-              <button onClick={() => setStep("cart")}>
-                <ArrowLeft />
-              </button>
-            )}
-            <h2 className="text-2xl font-black uppercase">
-              {step === "cart" ? "Your Bag" : step === "form" ? "Checkout" : "Order Placed"}
-            </h2>
-          </div>
+          <h2 className="text-2xl font-black uppercase">
+            {step === "cart" ? "Your Bag" : "Order Placed"}
+          </h2>
           <button onClick={handleClose}>
             <X />
           </button>
@@ -240,20 +241,19 @@ export default function CartDrawer({
                 Track this order ›
               </Link>
             </div>
-          ) : step === "cart" ? (
-            cart.length === 0 ? (
+          ) : cart.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center opacity-50">
                 <ShoppingBag size={60} />
                 <p className="mt-4 font-black uppercase">Bag is empty</p>
               </div>
-            ) : (
+          ) : (
               <>
                 <ul className="space-y-5">
                   {cart.map((item) => (
                     <li key={item.id} className="flex gap-4">
                       <div className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-neutral-900">
                         <img
-                          src={item.image_url}
+                          src={getCdnUrl(item.image_url)}
                           alt={item.name}
                           loading="lazy"
                           className="absolute inset-0 w-full h-full object-cover"
@@ -305,133 +305,120 @@ export default function CartDrawer({
                   ))}
                 </ul>
 
-                {/* PRICE BREAKDOWN */}
-                <div className="rounded-xl border border-white/10 p-4 space-y-1">
-                  {cart.map((item) => (
-                    <Row
-                      key={item.id}
-                      label={`${item.quantity} × ${item.name}`}
-                      value={money(item.price * item.quantity)}
+                {/* DETAILS */}
+                <div className="space-y-4 pt-2">
+                  <h3 className="font-black uppercase">Your details</h3>
+                  {/* Phone first: a returning customer's points show up right away */}
+                  <Field error={showErrors ? errors.phone : ""}>
+                    <div className="relative">
+                      <PhoneInput
+                        placeholder="Phone number"
+                        defaultCountry="LB"
+                        value={details.phone}
+                        onChange={(value) => {
+                          // New number: forget the previous number's points state
+                          setDetails({ ...details, phone: value || "" });
+                          setLookupFailed(false);
+                          setPrizeId(null);
+                        }}
+                        name="phone"
+                        autoComplete="tel"
+                        international={true} // allow +961 format
+                        countryCallingCodeEditable={false}
+                        className={`w-full bg-white border rounded-xl py-3 pl-12 pr-4 text-black ${
+                          showErrors && errors.phone ? "border-[#F3494A]" : "border-white/10"
+                        }`}
+                      />
+                      <Phone
+                        className="absolute left-4 top-3 text-neutral-500"
+                        size={16}
+                      />
+                    </div>
+                  </Field>
+
+                  <Field error={showErrors ? errors.address : ""}>
+                    <Input
+                      icon={<MapPin size={16} />}
+                      name="address"
+                      placeholder="Delivery address (area, street, building, floor)"
+                      textarea
+                      invalid={showErrors && !!errors.address}
+                      value={details.address}
+                      onChange={(v) => setDetails({ ...details, address: v })}
                     />
-                  ))}
-                  <div className="border-t border-white/5 my-2" />
-                  <Row label="Subtotal" value={money(bagTotals.subtotal)} />
-                  <Row label="Total" value={money(bagTotals.total)} strong />
+                  </Field>
+
+                  <Input
+                    icon={<User size={16} />}
+                    name="name"
+                    placeholder="Your name (optional)"
+                    value={details.name}
+                    onChange={(v) => setDetails({ ...details, name: v })}
+                  />
                 </div>
 
-                {loyalty && (
-                  <PointsProgress
-                    loyalty={loyalty}
-                    known={phoneValid}
-                    pointsEarned={bagTotals.pointsEarned}
-                  />
+                {/* LOYALTY */}
+                {!phoneValid && loyalty && (
+                  <PointsProgress loyalty={loyalty} known={false} pointsEarned={totals.pointsEarned} />
+                )}
+
+                {phoneValid && !loyalty && !lookupFailed && (
+                  <div className="flex items-center gap-2 text-neutral-500 text-sm">
+                    <LoaderCircle size={16} className="animate-spin" />
+                    Checking your points…
+                  </div>
+                )}
+
+                {phoneValid && loyalty && (
+                  <div className="rounded-xl border border-white/10 p-4 space-y-3">
+                    <PointsProgress
+                      loyalty={loyalty}
+                      known
+                      pointsEarned={totals.pointsEarned}
+                      bare
+                    />
+
+                    {loyalty.prizes.length > 0 && (
+                      <div className="space-y-2">
+                        {loyalty.prizes.map((prize) => {
+                          const unlocked = loyalty.points >= prize.points_required;
+                          const selected = prize.id === prizeId;
+                          return (
+                            <button
+                              key={prize.id}
+                              disabled={!unlocked}
+                              onClick={() => setPrizeId(selected ? null : prize.id)}
+                              className={`w-full flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left border transition-colors ${
+                                selected
+                                  ? "border-[#F3494A] bg-[#F3494A]/10"
+                                  : unlocked
+                                    ? "border-white/10 hover:border-white/30"
+                                    : "border-white/5 opacity-40"
+                              }`}
+                            >
+                              <span>
+                                <span className="block font-bold">{prize.title}</span>
+                                <span className="block text-sm text-neutral-400">
+                                  {describePrize(prize)} · {prize.points_required} pts
+                                </span>
+                              </span>
+                              {selected ? (
+                                <Check size={18} className="text-[#F3494A] shrink-0" />
+                              ) : !unlocked ? (
+                                <span className="text-xs text-neutral-400 shrink-0">
+                                  {prize.points_required - loyalty.points} more
+                                </span>
+                              ) : (
+                                <span className="text-xs font-bold uppercase shrink-0">Redeem</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 )}
               </>
-            )
-          ) : (
-            <div className="space-y-4">
-              {/* Full Name */}
-              <Input
-                icon={<User size={16} />}
-                name="name"
-                placeholder="Full name"
-                value={details.name}
-                onChange={(v) => setDetails({ ...details, name: v })}
-              />
-
-              {/* Phone Number (production-ready) */}
-              <div className="relative">
-                <PhoneInput
-                  placeholder="Phone number"
-                  defaultCountry="LB"
-                  value={details.phone}
-                  onChange={(value) => {
-                    // New number: forget the previous number's points state
-                    setDetails({ ...details, phone: value || "" });
-                    setLookupFailed(false);
-                    setPrizeId(null);
-                  }}
-                  name="phone"
-                  autoComplete="tel"
-                  international={true} // allow +961 format
-                  countryCallingCodeEditable={false}
-                  className="w-full bg-white border border-white/10 rounded-xl py-3 pl-12 pr-4 text-black "
-                />
-                <Phone
-                  className="absolute left-4 top-3 text-neutral-500"
-                  size={16}
-                />
-              </div>
-
-              {/* Address */}
-              <Input
-                icon={<MapPin size={16} />}
-                name="address"
-                placeholder="Delivery address"
-                textarea
-                value={details.address}
-                onChange={(v) => setDetails({ ...details, address: v })}
-              />
-
-              {/* LOYALTY */}
-              {phoneValid && !loyalty && !lookupFailed && (
-                <div className="flex items-center gap-2 text-neutral-500 text-sm">
-                  <LoaderCircle size={16} className="animate-spin" />
-                  Checking your points…
-                </div>
-              )}
-
-              {phoneValid && loyalty && (
-                <div className="rounded-xl border border-white/10 p-4 space-y-3">
-                  <PointsProgress
-                    loyalty={loyalty}
-                    known
-                    pointsEarned={totals.pointsEarned}
-                    bare
-                  />
-
-                  {loyalty.prizes.length > 0 && (
-                    <div className="space-y-2">
-                      {loyalty.prizes.map((prize) => {
-                        const unlocked = loyalty.points >= prize.points_required;
-                        const selected = prize.id === prizeId;
-                        return (
-                          <button
-                            key={prize.id}
-                            disabled={!unlocked}
-                            onClick={() => setPrizeId(selected ? null : prize.id)}
-                            className={`w-full flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left border transition-colors ${
-                              selected
-                                ? "border-[#F3494A] bg-[#F3494A]/10"
-                                : unlocked
-                                  ? "border-white/10 hover:border-white/30"
-                                  : "border-white/5 opacity-40"
-                            }`}
-                          >
-                            <span>
-                              <span className="block font-bold">{prize.title}</span>
-                              <span className="block text-sm text-neutral-400">
-                                {describePrize(prize)} · {prize.points_required} pts
-                              </span>
-                            </span>
-                            {selected ? (
-                              <Check size={18} className="text-[#F3494A] shrink-0" />
-                            ) : !unlocked ? (
-                              <span className="text-xs text-neutral-400 shrink-0">
-                                {prize.points_required - loyalty.points} more
-                              </span>
-                            ) : (
-                              <span className="text-xs font-bold uppercase shrink-0">Redeem</span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                </div>
-              )}
-            </div>
           )}
         </div>
 
@@ -448,43 +435,32 @@ export default function CartDrawer({
         ) : (
           cart.length > 0 && (
             <div className="p-6 border-t border-white/5">
-              {step === "cart" ? (
-                <button
-                  onClick={() => setStep("form")}
-                  className="w-full bg-white text-black py-4 px-6 rounded-xl font-black flex items-center justify-between"
-                >
-                  <span>Checkout</span>
-                  <span>{money(bagTotals.total)}</span>
-                </button>
-              ) : (
-                <>
-                  <div className="space-y-1 mb-4">
-                    <Row label="Subtotal" value={`$${totals.subtotal.toFixed(2)}`} />
-                    {totals.discount > 0 && (
-                      <Row label="Reward" value={`-$${totals.discount.toFixed(2)}`} />
-                    )}
-                    {selectedPrize?.type === "free_item" && (
-                      <Row label={describePrize(selectedPrize)} value="$0.00" />
-                    )}
-                    <Row label="Total" value={`$${totals.total.toFixed(2)}`} strong />
-                  </div>
-                  {orderError && (
-                    <p className="text-sm text-[#F3494A] mb-3">{orderError}</p>
-                  )}
-                  <button
-                    disabled={!isValid || placing}
-                    onClick={handleCheckout}
-                    className={`w-full py-4 rounded-xl font-black flex items-center justify-center gap-2 ${
-                      isValid && !placing
-                        ? "bg-[#F3494A] text-white"
-                        : "bg-neutral-800 text-neutral-500"
-                    }`}
-                  >
-                    {placing && <LoaderCircle size={18} className="animate-spin" />}
-                    Place Order
-                  </button>
-                </>
+              <div className="space-y-1 mb-4">
+                {/* Subtotal only matters when a reward changes it */}
+                {(totals.discount > 0 || selectedPrize) && (
+                  <Row label="Subtotal" value={money(totals.subtotal)} />
+                )}
+                {totals.discount > 0 && <Row label="Reward" value={`-${money(totals.discount)}`} />}
+                {selectedPrize?.type === "free_item" && (
+                  <Row label={describePrize(selectedPrize)} value="$0.00" />
+                )}
+                <Row label="Total" value={money(totals.total)} strong />
+              </div>
+              {(orderError || (showErrors && !isValid)) && (
+                <p className="text-sm text-[#F3494A] mb-3">
+                  {orderError || errors.phone || errors.address}
+                </p>
               )}
+              <button
+                disabled={placing}
+                onClick={handleCheckout}
+                className={`w-full py-4 rounded-xl font-black flex items-center justify-center gap-2 ${
+                  placing ? "bg-neutral-800 text-neutral-500" : "bg-[#F3494A] text-white"
+                }`}
+              >
+                {placing && <LoaderCircle size={18} className="animate-spin" />}
+                Place Order
+              </button>
             </div>
           )
         )}
@@ -506,6 +482,16 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
   );
 }
 
+// A form field with its error message under it
+function Field({ error, children }: { error: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      {children}
+      {error && <p className="text-xs text-[#F3494A] pl-1">{error}</p>}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* INPUT COMPONENT */
 /* ------------------------------------------------------------------ */
@@ -517,6 +503,7 @@ interface InputProps {
   placeholder: string;
   name?: string;
   textarea?: boolean;
+  invalid?: boolean;
   type?: React.HTMLInputTypeAttribute;
 }
 
@@ -527,6 +514,7 @@ function Input({
   placeholder,
   name,
   textarea = false,
+  invalid = false,
   type = "text",
 }: InputProps) {
   const Component = textarea ? "textarea" : "input";
@@ -542,7 +530,9 @@ function Input({
         name={name}
         rows={textarea ? 3 : undefined}
         type={!textarea ? type : undefined}
-        className="w-full bg-white border border-white/10 rounded-xl py-3 pl-12 pr-4 text-black  resize-none"
+        className={`w-full bg-white border rounded-xl py-3 pl-12 pr-4 text-black resize-none ${
+          invalid ? "border-[#F3494A]" : "border-white/10"
+        }`}
         autoComplete={name} // enables browser autocomplete for production
       />
     </div>
