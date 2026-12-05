@@ -51,7 +51,7 @@ export function formatOrder(o: Order, handledBy?: string) {
   }
 
   const by = handledBy ? ` by ${escape(handledBy)}` : "";
-  if (o.status === "pending") lines.push("", "Call the customer, then tap Confirm.");
+  if (o.status === "pending") lines.push("", "Tap Confirm to accept the order.");
   else if (o.status === "cancelled") lines.push("", `❌ <b>Cancelled</b>${by}`);
   else lines.push("", `✅ <b>Confirmed</b>${by}`);
   return lines.join("\n");

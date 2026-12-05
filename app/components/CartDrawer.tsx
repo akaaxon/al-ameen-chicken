@@ -139,7 +139,7 @@ export default function CartDrawer({
   const carry = loyalty?.spend_carry ?? 0;
   const totals = previewTotals(cartTotal, selectedPrize, rate, carry);
 
-  // Only phone and address are required; the shop calls to confirm anyway
+  // Only phone and address are required; the shop has the phone if anything is unclear
   const errors = {
     phone: phoneValid ? "" : details.phone ? "Check your phone number" : "Enter your phone number",
     address: details.address.trim().length > 3 ? "" : "Enter your delivery address",
@@ -223,7 +223,7 @@ export default function CartDrawer({
                 Order #{result.order_number}
               </p>
               <p className="text-neutral-400">
-                We received your order and will call you to confirm it.
+                We received your order.
               </p>
               <div className="w-full rounded-xl border border-white/10 p-4 space-y-1">
                 <Row label="Total" value={`$${Number(result.total).toFixed(2)}`} />
