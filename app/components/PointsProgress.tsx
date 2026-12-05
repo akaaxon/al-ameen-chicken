@@ -2,7 +2,7 @@
 
 import { Gift } from "lucide-react";
 import type { LoyaltyStatus } from "@/lib/loyalty";
-import { useLang } from "@/lib/i18n";
+import { localizedTitle, useLang } from "@/lib/i18n";
 
 // Points balance and how far the customer is from the closest next reward
 export default function PointsProgress({
@@ -16,7 +16,7 @@ export default function PointsProgress({
   pointsEarned: number;
   bare?: boolean;
 }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { points, prizes } = loyalty;
   const next = prizes.find((p) => p.points_required > points) ?? null;
   const redeemable = prizes.filter((p) => p.points_required <= points).length;
@@ -51,12 +51,12 @@ export default function PointsProgress({
           <p className="text-sm">
             {pointsEarned >= needed ? (
               <>
-                {t.points.unlocks} <span className="font-bold">{next.title}</span>
+                {t.points.unlocks} <span className="font-bold">{localizedTitle(next, lang)}</span>
               </>
             ) : (
               <>
                 <span className="font-black text-[#F3494A]">{t.points.morePoints(needed)}</span> {t.points.for}{" "}
-                <span className="font-bold">{next.title}</span>
+                <span className="font-bold">{localizedTitle(next, lang)}</span>
               </>
             )}
           </p>

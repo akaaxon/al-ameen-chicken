@@ -14,6 +14,7 @@ export type PrizeType =
 export interface Prize {
   id: string;
   title: string;
+  title_ar: string | null;
   type: PrizeType;
   points_required: number;
   discount_value: number | null;

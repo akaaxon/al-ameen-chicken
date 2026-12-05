@@ -12,7 +12,7 @@ export function normalizePhone(raw: unknown) {
 export async function getActivePrizes(): Promise<Prize[]> {
   const { data, error } = await supabaseChicken
     .from("prizes")
-    .select("id, title, type, points_required, discount_value, product:products (id, name, name_ar, name_en, image_url)")
+    .select("id, title, title_ar, type, points_required, discount_value, product:products (id, name, name_ar, name_en, image_url)")
     .eq("is_active", true)
     .order("points_required");
   if (error) throw error;

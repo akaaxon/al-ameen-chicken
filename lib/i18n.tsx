@@ -35,7 +35,7 @@ export function useLang() {
 // in its own column. Fall back to the main one when a translation is missing.
 type Named = { name: string; name_ar?: string | null; name_en?: string | null };
 type Described = { description?: string | null; description_en?: string | null };
-type Titled = { title: string; title_ar?: string | null };
+type Titled = { title: string; title_ar?: string | null }; // categories and rewards
 
 export const localizedName = (p: Named, lang: Lang) =>
   ((lang === "ar" ? p.name_ar : p.name_en) || p.name).trim();

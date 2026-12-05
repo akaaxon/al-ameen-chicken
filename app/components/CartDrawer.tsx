@@ -27,7 +27,7 @@ import {
   type CustomerDetails,
 } from "@/lib/customer-storage";
 import { previewTotals, type LoyaltyStatus } from "@/lib/loyalty";
-import { describePrize, localizedName, useLang } from "@/lib/i18n";
+import { describePrize, localizedName, localizedTitle, useLang } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ */
 /* TYPES */
@@ -397,7 +397,7 @@ export default function CartDrawer({
                               }`}
                             >
                               <span>
-                                <span className="block font-bold">{prize.title}</span>
+                                <span className="block font-bold">{localizedTitle(prize, lang)}</span>
                                 <span className="block text-sm text-neutral-400">
                                   {describePrize(prize, lang)} · {t.bag.pts(prize.points_required)}
                                 </span>

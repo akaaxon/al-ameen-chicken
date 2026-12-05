@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Phone, LoaderCircle, Clock, CircleCheck, CircleX } from "lucide-react";
 import PointsProgress from "../components/PointsProgress";
 import type { LoyaltyStatus } from "@/lib/loyalty";
-import { describePrize, useLang } from "@/lib/i18n";
+import { describePrize, localizedTitle, useLang } from "@/lib/i18n";
 import { readOrderIds, readSavedCustomer } from "@/lib/customer-storage";
 
 interface OrderStatus {
@@ -152,7 +152,7 @@ export default function AccountPage() {
                         className={`flex items-center justify-between gap-3 px-4 py-3 ${unlocked ? "" : "opacity-50"}`}
                       >
                         <span>
-                          <span className="block font-bold">{prize.title}</span>
+                          <span className="block font-bold">{localizedTitle(prize, lang)}</span>
                           <span className="block text-sm text-neutral-400">{describePrize(prize, lang)}</span>
                         </span>
                         <span className="text-end shrink-0">
