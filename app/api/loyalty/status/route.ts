@@ -16,13 +16,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid phone number" }, { status: 400 });
     }
 
-    const [points, prizes, dollars_per_point] = await Promise.all([
-      phone ? getPoints(phone) : 0,
+    const [{ points, spend_carry }, prizes, dollars_per_point] = await Promise.all([
+      phone ? getPoints(phone) : { points: 0, spend_carry: 0 },
       getActivePrizes(),
       getDollarsPerPoint(),
     ]);
 
-    const status: LoyaltyStatus = { points, prizes, dollars_per_point };
+    const status: LoyaltyStatus = { points, spend_carry, prizes, dollars_per_point };
     return NextResponse.json(status);
   } catch (error) {
     console.error("Loyalty Status Error:", (error as Error).message);

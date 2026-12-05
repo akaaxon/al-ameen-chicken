@@ -134,8 +134,9 @@ export default function CartDrawer({
 
   const selectedPrize = loyalty?.prizes.find((p) => p.id === prizeId) ?? null;
   const rate = loyalty?.dollars_per_point ?? 1;
-  const totals = previewTotals(cartTotal, selectedPrize, rate);
-  const bagTotals = previewTotals(cartTotal, null, rate); // rewards are picked at checkout
+  const carry = loyalty?.spend_carry ?? 0;
+  const totals = previewTotals(cartTotal, selectedPrize, rate, carry);
+  const bagTotals = previewTotals(cartTotal, null, rate, carry); // rewards are picked at checkout
 
   // ✅ Form is valid only if all fields are filled AND phone is valid
   const isValid =

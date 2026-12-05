@@ -23,6 +23,7 @@ export interface Prize {
 // Looked up from the phone number at checkout (0 points for a new number).
 export interface LoyaltyStatus {
   points: number;
+  spend_carry: number; // leftover dollars from past orders, counted toward the next point
   prizes: Prize[];
   dollars_per_point: number;
 }
@@ -32,7 +33,12 @@ export function pointsFor(amountPaid: number, dollarsPerPoint: number) {
   return Math.floor(Math.round(amountPaid * 100) / Math.round(dollarsPerPoint * 100));
 }
 
-export function previewTotals(subtotal: number, prize: Prize | null, dollarsPerPoint: number) {
+export function previewTotals(
+  subtotal: number,
+  prize: Prize | null,
+  dollarsPerPoint: number,
+  spendCarry = 0,
+) {
   let delivery = DELIVERY_FEE;
   let discount = 0;
 
@@ -47,7 +53,7 @@ export function previewTotals(subtotal: number, prize: Prize | null, dollarsPerP
     delivery,
     discount,
     total: subtotal - discount + delivery,
-    pointsEarned: pointsFor(subtotal - discount, dollarsPerPoint),
+    pointsEarned: pointsFor(spendCarry + subtotal - discount, dollarsPerPoint),
   };
 }
 

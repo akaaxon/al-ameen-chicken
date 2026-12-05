@@ -28,12 +28,13 @@ export async function getDollarsPerPoint(): Promise<number> {
   return Number(data.dollars_per_point);
 }
 
-export async function getPoints(phone: string): Promise<number> {
+// spend_carry: dollars from confirmed orders not yet turned into a point
+export async function getPoints(phone: string): Promise<{ points: number; spend_carry: number }> {
   const { data, error } = await supabaseChicken
     .from("customers")
-    .select("points")
+    .select("points, spend_carry")
     .eq("phone", phone)
     .maybeSingle();
   if (error) throw error;
-  return data?.points ?? 0;
+  return { points: data?.points ?? 0, spend_carry: Number(data?.spend_carry ?? 0) };
 }

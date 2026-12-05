@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       total: order.total,
       points_earned: order.points_earned,
       points_spent: order.points_spent,
-      points_balance: await getPoints(phone), // earned points are added once the shop confirms
+      points_balance: (await getPoints(phone)).points, // earned points are added once the shop confirms
     });
   } catch (error) {
     console.error("Order Create Error:", (error as Error).message);
