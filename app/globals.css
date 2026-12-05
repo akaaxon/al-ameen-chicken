@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* This connects the Next.js variable to the utility font-brand */
-  --font-brand: var(--font-aref-ruqaa);
+  /* Cairo (loaded in app/layout.tsx) covers Latin and Arabic */
+  --font-brand: var(--font-cairo);
+  --font-sans: var(--font-cairo), sans-serif;
   
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -15,7 +16,7 @@
 
 body {
   /* Use the variable here so it applies to everything */
-  font-family: var(--font-aref-ruqaa), serif;
+  font-family: var(--font-cairo), sans-serif;
   background: black;
   color: white;
 }
