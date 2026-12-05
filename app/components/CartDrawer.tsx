@@ -315,7 +315,6 @@ export default function CartDrawer({
                   ))}
                   <div className="border-t border-white/5 my-2" />
                   <Row label="Subtotal" value={money(bagTotals.subtotal)} />
-                  <Row label="Delivery" value={bagTotals.delivery > 0 ? money(bagTotals.delivery) : "Free"} />
                   <Row label="Total" value={money(bagTotals.total)} strong />
                 </div>
 
@@ -460,12 +459,6 @@ export default function CartDrawer({
                 <>
                   <div className="space-y-1 mb-4">
                     <Row label="Subtotal" value={`$${totals.subtotal.toFixed(2)}`} />
-                    {(totals.delivery > 0 || selectedPrize?.type === "free_delivery") && (
-                      <Row
-                        label="Delivery"
-                        value={totals.delivery > 0 ? `$${totals.delivery.toFixed(2)}` : "Free"}
-                      />
-                    )}
                     {totals.discount > 0 && (
                       <Row label="Reward" value={`-$${totals.discount.toFixed(2)}`} />
                     )}

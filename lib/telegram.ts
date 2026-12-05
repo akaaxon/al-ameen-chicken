@@ -34,7 +34,6 @@ function formatOrder(o: Order) {
     ),
     "",
     `Subtotal: ${money(o.subtotal)}`,
-    `Delivery: ${Number(o.delivery_fee) > 0 ? money(o.delivery_fee) : "Free"}`,
   ];
   if (Number(o.discount) > 0) lines.push(`Discount: −${money(o.discount)}`);
   lines.push(`<b>Total: ${money(o.total)}</b>`);
