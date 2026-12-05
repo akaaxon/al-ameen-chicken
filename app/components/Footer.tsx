@@ -4,9 +4,11 @@ import React, { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
+import { useLang } from "@/lib/i18n";
 
 export default function Footer() {
   const footerRef = useRef(null);
+  const { t } = useLang();
   const socialItems = [
     { label: "Instagram", link: "https://www.instagram.com/al_amin_snack" },
     { label: "TikTok", link: "https://www.tiktok.com/@al_amin_snack" },
@@ -47,7 +49,7 @@ export default function Footer() {
               src="/logo.png"
               alt="فروج الأمين - Al Amin Chicken Logo"
               fill
-              className="object-contain object-center md:object-left"
+              className="object-contain object-center md:ltr:object-left md:rtl:object-right"
               priority
             />
           </div>
@@ -79,16 +81,16 @@ export default function Footer() {
         </div>
 
         {/* Bottom Section: Dev Credit & Copyright */}
-        <div className="w-full flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+        <div className="w-full flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-start">
           
           {/* Copyright */}
           <div className="footer-anim text-white/30 text-[11px] md:text-xs font-medium tracking-widest uppercase">
-            © 2026 Al Amin Chicken. All rights reserved.
+            {t.footer.rights}
           </div>
 
           {/* Powered By Section */}
           <div className="footer-anim text-white/30 text-[11px] md:text-xs font-medium tracking-[0.2em] uppercase flex items-center gap-1.5">
-            Powered by{" "}
+            {t.footer.poweredBy}{" "}
             <a
               href="https://yetnext.net"
               target="_blank"

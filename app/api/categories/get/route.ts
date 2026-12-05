@@ -8,7 +8,7 @@ export async function GET() {
 ];
     const { data, error } = await supabaseChicken
       .from("categories")
-      .select(`id, title, description, image_url, products(id)`)
+      .select(`id, title, title_ar, description, description_ar, image_url, products(id)`)
       .order("created_at", { ascending: false });
     const sortedData = data?.sort((a, b) => {
   return sortedCategories.indexOf(a.title) - sortedCategories.indexOf(b.title);

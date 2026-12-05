@@ -2,6 +2,7 @@
 
 import { Gift } from "lucide-react";
 import type { LoyaltyStatus } from "@/lib/loyalty";
+import { useLang } from "@/lib/i18n";
 
 // Points balance and how far the customer is from the closest next reward
 export default function PointsProgress({
@@ -15,6 +16,7 @@ export default function PointsProgress({
   pointsEarned: number;
   bare?: boolean;
 }) {
+  const { t } = useLang();
   const { points, prizes } = loyalty;
   const next = prizes.find((p) => p.points_required > points) ?? null;
   const redeemable = prizes.filter((p) => p.points_required <= points).length;
@@ -26,7 +28,7 @@ export default function PointsProgress({
       <div className="flex items-baseline justify-between">
         <p className="font-black uppercase flex items-center gap-2">
           <Gift size={16} className="text-[#F3494A]" />
-          {known ? "Your points" : "Earn points"}
+          {known ? t.points.yours : t.points.earn}
         </p>
         <p className="text-2xl font-black">
           {known ? points : `+${pointsEarned}`}
@@ -38,22 +40,22 @@ export default function PointsProgress({
           {/* current points, plus a lighter segment for what this order adds */}
           <div className="relative h-2 rounded-full bg-white/10 overflow-hidden">
             <div
-              className="absolute inset-y-0 left-0 bg-[#F3494A]/35"
+              className="absolute inset-y-0 start-0 bg-[#F3494A]/35"
               style={{ width: pct(points + pointsEarned) }}
             />
             <div
-              className="absolute inset-y-0 left-0 bg-[#F3494A]"
+              className="absolute inset-y-0 start-0 bg-[#F3494A]"
               style={{ width: pct(points) }}
             />
           </div>
           <p className="text-sm">
             {pointsEarned >= needed ? (
               <>
-                This order unlocks <span className="font-bold">{next.title}</span>
+                {t.points.unlocks} <span className="font-bold">{next.title}</span>
               </>
             ) : (
               <>
-                <span className="font-black text-[#F3494A]">{needed} more points</span> for{" "}
+                <span className="font-black text-[#F3494A]">{t.points.morePoints(needed)}</span> {t.points.for}{" "}
                 <span className="font-bold">{next.title}</span>
               </>
             )}
@@ -62,10 +64,9 @@ export default function PointsProgress({
       )}
 
       <p className="text-xs text-neutral-400">
-        {known && pointsEarned > 0 && `+${pointsEarned} points with this order. `}
-        {known && redeemable > 0 && !bare &&
-          `You can redeem ${redeemable === 1 ? "a reward" : `${redeemable} rewards`} at checkout.`}
-        {!known && "Enter your number at checkout to see your points."}
+        {known && pointsEarned > 0 && t.points.withOrder(pointsEarned)}
+        {known && redeemable > 0 && !bare && t.points.canRedeem(redeemable)}
+        {!known && t.points.enterNumber}
       </p>
     </div>
   );

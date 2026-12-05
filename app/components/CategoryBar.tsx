@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 interface Category {
   id: string;
@@ -18,18 +19,23 @@ interface Props {
 // categories are off-screen); wraps normally on desktop.
 export default function CategoryBar({ categories, active, onSelect }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
+  const { t, rtl } = useLang();
+  // "start" is where the row begins: the left in English, the right in Arabic
+  const [edges, setEdges] = useState({ start: false, end: false });
 
-  // Track whether there's more to scroll on each side
+  // Track whether there's more to scroll on each side (scrollLeft is 0 to
+  // negative in right-to-left, hence abs)
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
 
-    const update = () =>
+    const update = () => {
+      const scrolled = Math.abs(el.scrollLeft);
       setEdges({
-        left: el.scrollLeft > 4,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+        start: scrolled > 4,
+        end: scrolled + el.clientWidth < el.scrollWidth - 4,
       });
+    };
 
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -38,7 +44,7 @@ export default function CategoryBar({ categories, active, onSelect }: Props) {
       observer.disconnect();
       el.removeEventListener("scroll", update);
     };
-  }, [categories.length]);
+  }, [categories.length, rtl]);
 
   // Keep the selected category visible
   useEffect(() => {
@@ -51,9 +57,10 @@ export default function CategoryBar({ categories, active, onSelect }: Props) {
       });
   }, [active, categories.length]);
 
+  // 1 = toward the end of the row
   const nudge = (direction: 1 | -1) =>
     scrollerRef.current?.scrollBy({
-      left: direction * 200,
+      left: direction * (rtl ? -200 : 200),
       behavior: "smooth",
     });
 
@@ -82,36 +89,36 @@ export default function CategoryBar({ categories, active, onSelect }: Props) {
 
         {/* MOBILE EDGE HINTS */}
         <div
-          className={`md:hidden pointer-events-none absolute left-0 top-0 bottom-2 w-14 bg-gradient-to-r from-black via-black/80 to-transparent flex items-center transition-opacity ${
-            edges.left ? "opacity-100" : "opacity-0 invisible"
+          className={`md:hidden pointer-events-none absolute start-0 top-0 bottom-2 w-14 ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-black via-black/80 to-transparent flex items-center transition-opacity ${
+            edges.start ? "opacity-100" : "opacity-0 invisible"
           }`}
         >
           <button
             onClick={() => nudge(-1)}
-            aria-label="Scroll categories left"
-            className="pointer-events-auto ml-1 w-7 h-7 rounded-full bg-neutral-800 border border-white/10 flex items-center justify-center text-[#F1B135]"
+            aria-label="Scroll categories back"
+            className="pointer-events-auto ms-1 w-7 h-7 rounded-full bg-neutral-800 border border-white/10 flex items-center justify-center text-[#F1B135]"
           >
-            <ChevronLeft size={16} strokeWidth={3} />
+            <ChevronLeft size={16} strokeWidth={3} className="rtl:rotate-180" />
           </button>
         </div>
         <div
-          className={`md:hidden pointer-events-none absolute right-0 top-0 bottom-2 w-16 bg-gradient-to-l from-black via-black/80 to-transparent flex items-center justify-end transition-opacity ${
-            edges.right ? "opacity-100" : "opacity-0 invisible"
+          className={`md:hidden pointer-events-none absolute end-0 top-0 bottom-2 w-16 ltr:bg-gradient-to-l rtl:bg-gradient-to-r from-black via-black/80 to-transparent flex items-center justify-end transition-opacity ${
+            edges.end ? "opacity-100" : "opacity-0 invisible"
           }`}
         >
           <button
             onClick={() => nudge(1)}
-            aria-label="Scroll categories right"
-            className="pointer-events-auto mr-1 w-7 h-7 rounded-full bg-neutral-800 border border-white/10 flex items-center justify-center text-[#F1B135] animate-pulse"
+            aria-label="Scroll categories forward"
+            className="pointer-events-auto me-1 w-7 h-7 rounded-full bg-neutral-800 border border-white/10 flex items-center justify-center text-[#F1B135] animate-pulse"
           >
-            <ChevronRight size={16} strokeWidth={3} />
+            <ChevronRight size={16} strokeWidth={3} className="rtl:rotate-180" />
           </button>
         </div>
       </div>
 
-      {edges.right && !edges.left && (
+      {edges.end && !edges.start && (
         <p className="md:hidden px-6 text-[9px] font-bold uppercase tracking-[0.25em] text-neutral-500">
-          Swipe for more categories →
+          {t.menu.swipe}
         </p>
       )}
     </div>

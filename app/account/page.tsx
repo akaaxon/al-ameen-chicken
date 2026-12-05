@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Phone, LoaderCircle, Clock, CircleCheck, CircleX } from "lucide-react";
 import PointsProgress from "../components/PointsProgress";
-import { describePrize, type LoyaltyStatus } from "@/lib/loyalty";
+import type { LoyaltyStatus } from "@/lib/loyalty";
+import { describePrize, useLang } from "@/lib/i18n";
 import { readOrderIds, readSavedCustomer } from "@/lib/customer-storage";
 
 interface OrderStatus {
@@ -24,9 +25,9 @@ interface OrderStatus {
 const REFRESH_MS = 30000;
 
 const STATUS = {
-  pending: { label: "Waiting for confirmation", icon: Clock, className: "bg-[#F1B135] text-black" },
-  confirmed: { label: "Confirmed", icon: CircleCheck, className: "bg-white text-black" },
-  cancelled: { label: "Cancelled", icon: CircleX, className: "bg-neutral-800 text-neutral-400" },
+  pending: { icon: Clock, className: "bg-[#F1B135] text-black" },
+  confirmed: { icon: CircleCheck, className: "bg-white text-black" },
+  cancelled: { icon: CircleX, className: "bg-neutral-800 text-neutral-400" },
 };
 
 // localStorage is read through useSyncExternalStore so the server render
@@ -48,11 +49,12 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Something went wrong");
+  if (!res.ok) throw new Error(data.code || "generic");
   return data;
 }
 
 export default function AccountPage() {
+  const { lang, t } = useLang();
   const saved = useStored(readSavedCustomer, null);
   const orderIds = useStored(readOrderIds, [] as string[]);
 
@@ -106,18 +108,18 @@ export default function AccountPage() {
       <div className="max-w-3xl mx-auto px-6 space-y-12">
         <header>
           <h1 className="text-5xl md:text-8xl font-black uppercase tracking-tighter leading-none mb-4">
-            My <span className="text-[#F3494A]">Points</span>
+            {t.account.titleA && `${t.account.titleA} `}<span className="text-[#F3494A]">{t.account.titleB}</span>
           </h1>
           <p className="text-neutral-500 font-medium uppercase tracking-[0.2em] text-xs md:text-sm">
-            Earn points on every website order and trade them for rewards.
+            {t.account.intro}
           </p>
         </header>
 
         {/* POINTS */}
         <section className="space-y-4">
-          <div className="relative">
+          <div className="relative" dir="ltr">
             <PhoneInput
-              placeholder="Your phone number"
+              placeholder={t.account.phone}
               defaultCountry="LB"
               value={phone}
               onChange={(value) => setTypedPhone(value || "")}
@@ -132,7 +134,7 @@ export default function AccountPage() {
           {lookupPhone && !loyalty && (
             <div className="flex items-center gap-2 text-neutral-500 text-sm">
               <LoaderCircle size={16} className="animate-spin" />
-              Checking your points…
+              {t.bag.checkingPoints}
             </div>
           )}
 
@@ -151,12 +153,12 @@ export default function AccountPage() {
                       >
                         <span>
                           <span className="block font-bold">{prize.title}</span>
-                          <span className="block text-sm text-neutral-400">{describePrize(prize)}</span>
+                          <span className="block text-sm text-neutral-400">{describePrize(prize, lang)}</span>
                         </span>
-                        <span className="text-right shrink-0">
-                          <span className="block font-black">{prize.points_required} pts</span>
+                        <span className="text-end shrink-0">
+                          <span className="block font-black">{t.bag.pts(prize.points_required)}</span>
                           <span className={`block text-xs ${unlocked ? "text-[#F3494A] font-bold uppercase" : "text-neutral-500"}`}>
-                            {unlocked ? "Ready to redeem" : `${prize.points_required - loyalty.points} more`}
+                            {unlocked ? t.account.ready : t.bag.more(prize.points_required - loyalty.points)}
                           </span>
                         </span>
                       </div>
@@ -166,7 +168,7 @@ export default function AccountPage() {
               )}
 
               <p className="text-xs text-neutral-500">
-                Points from an order are added once we confirm it. Redeem rewards at checkout.
+                {t.account.note}
               </p>
             </>
           )}
@@ -174,19 +176,19 @@ export default function AccountPage() {
 
         {/* ORDERS */}
         <section className="space-y-4">
-          <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tighter">Your orders</h2>
+          <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tighter">{t.account.orders}</h2>
 
           {!idsKey || (orders && orders.length === 0) ? (
             <p className="text-neutral-500 text-sm">
-              Orders you place on this device show up here.{" "}
+              {t.account.noOrders}{" "}
               <Link href="/menu" className="text-[#F3494A] font-bold">
-                Order now ›
+                {t.account.orderNow}
               </Link>
             </p>
           ) : !orders ? (
             <div className="flex items-center gap-2 text-neutral-500 text-sm">
               <LoaderCircle size={16} className="animate-spin" />
-              Loading your orders…
+              {t.account.loading}
             </div>
           ) : (
             <ul className="space-y-3">
@@ -202,7 +204,7 @@ export default function AccountPage() {
                       <div>
                         <p className="text-xl font-black uppercase">#{order.order_number}</p>
                         <p className="text-xs text-neutral-500">
-                          {new Date(order.created_at).toLocaleString([], {
+                          {new Date(order.created_at).toLocaleString(lang === "ar" ? "ar-LB" : "en-LB", {
                             dateStyle: "medium",
                             timeStyle: "short",
                           })}
@@ -212,29 +214,29 @@ export default function AccountPage() {
                         className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg shrink-0 ${status.className}`}
                       >
                         <Icon size={14} />
-                        {status.label}
+                        {t.account[order.status]}
                       </span>
                     </div>
 
                     <p className="text-sm text-neutral-300">
                       {order.items
-                        .map((i) => `${i.quantity}× ${i.name}${i.reward ? " (reward)" : ""}`)
+                        .map((i) => `${i.quantity}× ${i.name}${i.reward ? t.account.rewardTag : ""}`)
                         .join(", ")}
                     </p>
 
                     <div className="flex items-end justify-between gap-3 border-t border-white/5 pt-3">
                       <p className="text-xs text-neutral-400">
-                        {order.status === "pending" && `+${order.points_earned} points once confirmed`}
-                        {order.status === "confirmed" && `+${order.points_earned} points earned`}
+                        {order.status === "pending" && t.account.pendingPoints(order.points_earned)}
+                        {order.status === "confirmed" && t.account.earnedPoints(order.points_earned)}
                         {order.status === "cancelled" &&
                           (order.points_spent > 0
-                            ? `Your ${order.points_spent} reward points were returned`
-                            : "No points for cancelled orders")}
+                            ? t.account.returned(order.points_spent)
+                            : t.account.noPoints)}
                         {order.reward && order.status !== "cancelled" && (
-                          <span className="block">Reward used: {order.reward}</span>
+                          <span className="block">{t.account.rewardUsed(order.reward)}</span>
                         )}
                       </p>
-                      <p className="text-lg font-black shrink-0">${Number(order.total).toFixed(2)}</p>
+                      <p dir="ltr" className="text-lg font-black shrink-0">${Number(order.total).toFixed(2)}</p>
                     </div>
                   </li>
                 );

@@ -12,11 +12,11 @@ export async function GET(request: Request) {
       return NextResponse.json([]);
     }
 
-    // Search both name and description, case-insensitive
+    // Search names and descriptions in both languages, case-insensitive
     const { data, error } = await supabaseChicken
       .from('products')
       .select('*')
-      .or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`)
+      .or(`name.ilike.%${searchQuery}%,name_ar.ilike.%${searchQuery}%,name_en.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,description_en.ilike.%${searchQuery}%`)
       .limit(20); // Limit to 20 results to keep search fast and UI clean
 
     if (error) throw error;

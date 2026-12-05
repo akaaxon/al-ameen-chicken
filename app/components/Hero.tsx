@@ -3,12 +3,14 @@
 import { useRef, useEffect } from "react";
 import Link from "next/link";
 import gsap from "gsap";
+import { useLang } from "@/lib/i18n";
 
 export default function Hero() {
   const containerRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
   const subtitleRef = useRef<HTMLParagraphElement>(null);
   const buttonRef = useRef<HTMLDivElement>(null);
+  const { t } = useLang();
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -64,7 +66,7 @@ export default function Hero() {
       <div ref={buttonRef} className="opacity-0">
         <Link href="/menu" className="group">
           <div className="px-12 py-5 bg-[#F1B135] text-[#F3494A] font-black text-lg md:text-xl rounded-full transition-transform active:scale-95">
-            VIEW MENU
+            {t.hero.viewMenu}
           </div>
         </Link>
       </div>

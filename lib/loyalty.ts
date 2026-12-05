@@ -17,7 +17,7 @@ export interface Prize {
   type: PrizeType;
   points_required: number;
   discount_value: number | null;
-  product: { id: string; name: string; image_url: string } | null;
+  product: { id: string; name: string; name_ar: string | null; name_en: string | null; image_url: string } | null;
 }
 
 // Looked up from the phone number at checkout (0 points for a new number).
@@ -55,17 +55,4 @@ export function previewTotals(
     total: subtotal - discount + delivery,
     pointsEarned: pointsFor(spendCarry + subtotal - discount, dollarsPerPoint),
   };
-}
-
-export function describePrize(prize: Prize) {
-  switch (prize.type) {
-    case "free_item":
-      return `Free ${prize.product?.name ?? "item"}`;
-    case "free_delivery":
-      return "Free delivery";
-    case "discount_percent":
-      return `${prize.discount_value}% off`;
-    case "discount_fixed":
-      return `$${(prize.discount_value ?? 0).toFixed(2)} off`;
-  }
 }

@@ -26,11 +26,8 @@ import {
   saveOrderId,
   type CustomerDetails,
 } from "@/lib/customer-storage";
-import {
-  describePrize,
-  previewTotals,
-  type LoyaltyStatus,
-} from "@/lib/loyalty";
+import { previewTotals, type LoyaltyStatus } from "@/lib/loyalty";
+import { describePrize, localizedName, useLang } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ */
 /* TYPES */
@@ -65,7 +62,8 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Something went wrong");
+  // The API's error code, turned into text in the visitor's language by the caller
+  if (!res.ok) throw new Error(data.code || "generic");
   return data;
 }
 
@@ -82,6 +80,7 @@ export default function CartDrawer({
   removeFromCart,
   clearCart,
 }: Props) {
+  const { lang, t } = useLang();
   const [step, setStep] = useState<"cart" | "done">("cart");
   const [details, setDetails] = useState<CustomerDetails>({
     name: "",
@@ -141,8 +140,8 @@ export default function CartDrawer({
 
   // Only phone and address are required; the shop has the phone if anything is unclear
   const errors = {
-    phone: phoneValid ? "" : details.phone ? "Check your phone number" : "Enter your phone number",
-    address: details.address.trim().length > 3 ? "" : "Enter your delivery address",
+    phone: phoneValid ? "" : details.phone ? t.bag.phoneInvalid : t.bag.phoneMissing,
+    address: details.address.trim().length > 3 ? "" : t.bag.addressMissing,
   };
   const isValid = !errors.phone && !errors.address;
 
@@ -172,7 +171,7 @@ export default function CartDrawer({
       setStep("done");
       clearCart();
     } catch (err) {
-      setOrderError((err as Error).message);
+      setOrderError(t.errors[(err as Error).message] ?? t.errors.generic);
     } finally {
       setPlacing(false);
     }
@@ -207,7 +206,7 @@ export default function CartDrawer({
         {/* HEADER */}
         <div className="p-6 flex items-center justify-between border-b border-white/5">
           <h2 className="text-2xl font-black uppercase">
-            {step === "cart" ? "Your Bag" : "Order Placed"}
+            {step === "cart" ? t.bag.title : t.bag.placedTitle}
           </h2>
           <button onClick={handleClose}>
             <X />
@@ -220,31 +219,31 @@ export default function CartDrawer({
             <div className="h-full flex flex-col items-center justify-center text-center gap-4">
               <CircleCheck size={60} className="text-[#F3494A]" />
               <p className="text-2xl font-black uppercase">
-                Order #{result.order_number}
+                {t.bag.order(result.order_number)}
               </p>
               <p className="text-neutral-400">
-                We received your order.
+                {t.bag.received}
               </p>
               <div className="w-full rounded-xl border border-white/10 p-4 space-y-1">
-                <Row label="Total" value={`$${Number(result.total).toFixed(2)}`} />
+                <Row label={t.bag.total} value={money(Number(result.total))} />
                 {result.points_spent > 0 && (
-                  <Row label="Points used" value={`-${result.points_spent}`} />
+                  <Row label={t.bag.pointsUsed} value={`-${result.points_spent}`} />
                 )}
-                <Row label="Points earned" value={`+${result.points_earned} once confirmed`} />
-                <Row label="Your balance" value={`${result.points_balance} pts`} strong />
+                <Row label={t.bag.pointsEarned} value={t.bag.onceConfirmed(result.points_earned)} />
+                <Row label={t.bag.balance} value={t.bag.pts(result.points_balance)} strong />
               </div>
               <Link
                 href="/account"
                 onClick={handleClose}
                 className="text-sm font-black uppercase tracking-widest text-[#F3494A]"
               >
-                Track this order ›
+                {t.bag.track}
               </Link>
             </div>
           ) : cart.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center opacity-50">
                 <ShoppingBag size={60} />
-                <p className="mt-4 font-black uppercase">Bag is empty</p>
+                <p className="mt-4 font-black uppercase">{t.bag.empty}</p>
               </div>
           ) : (
               <>
@@ -254,7 +253,7 @@ export default function CartDrawer({
                       <div className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-neutral-900">
                         <img
                           src={getCdnUrl(item.image_url)}
-                          alt={item.name}
+                          alt={localizedName(item, lang)}
                           loading="lazy"
                           className="absolute inset-0 w-full h-full object-cover"
                         />
@@ -263,8 +262,8 @@ export default function CartDrawer({
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <h4 className="font-black uppercase leading-tight">{item.name}</h4>
-                            <p className="text-xs text-neutral-500 mt-0.5">{money(item.price)} each</p>
+                            <h4 className="font-black uppercase leading-tight">{localizedName(item, lang)}</h4>
+                            <p className="text-xs text-neutral-500 mt-0.5">{t.bag.each(money(item.price))}</p>
                           </div>
                           <p className="font-black shrink-0">{money(item.price * item.quantity)}</p>
                         </div>
@@ -273,7 +272,7 @@ export default function CartDrawer({
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => updateQty(item.id, -1)}
-                              aria-label="Remove one"
+                              aria-label={t.bag.removeOne}
                               className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-800 hover:bg-gray-700 transition-colors text-white"
                             >
                               <Minus size={14} />
@@ -285,7 +284,7 @@ export default function CartDrawer({
 
                             <button
                               onClick={() => updateQty(item.id, 1)}
-                              aria-label="Add one"
+                              aria-label={t.bag.addOne}
                               className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-800 hover:bg-gray-700 transition-colors text-white"
                             >
                               <Plus size={14} />
@@ -294,7 +293,7 @@ export default function CartDrawer({
 
                           <button
                             onClick={() => removeFromCart(item.id)}
-                            aria-label={`Remove ${item.name}`}
+                            aria-label={t.bag.remove(localizedName(item, lang))}
                             className="text-neutral-500 hover:text-[#F3494A] transition-colors"
                           >
                             <Trash2 size={18} />
@@ -307,12 +306,13 @@ export default function CartDrawer({
 
                 {/* DETAILS */}
                 <div className="space-y-4 pt-2">
-                  <h3 className="font-black uppercase">Your details</h3>
+                  <h3 className="font-black uppercase">{t.bag.details}</h3>
                   {/* Phone first: a returning customer's points show up right away */}
                   <Field error={showErrors ? errors.phone : ""}>
-                    <div className="relative">
+                    {/* Phone numbers read left to right in both languages */}
+                    <div className="relative" dir="ltr">
                       <PhoneInput
-                        placeholder="Phone number"
+                        placeholder={t.bag.phone}
                         defaultCountry="LB"
                         value={details.phone}
                         onChange={(value) => {
@@ -340,7 +340,7 @@ export default function CartDrawer({
                     <Input
                       icon={<MapPin size={16} />}
                       name="address"
-                      placeholder="Delivery address (area, street, building, floor)"
+                      placeholder={t.bag.address}
                       textarea
                       invalid={showErrors && !!errors.address}
                       value={details.address}
@@ -351,7 +351,7 @@ export default function CartDrawer({
                   <Input
                     icon={<User size={16} />}
                     name="name"
-                    placeholder="Your name (optional)"
+                    placeholder={t.bag.name}
                     value={details.name}
                     onChange={(v) => setDetails({ ...details, name: v })}
                   />
@@ -365,7 +365,7 @@ export default function CartDrawer({
                 {phoneValid && !loyalty && !lookupFailed && (
                   <div className="flex items-center gap-2 text-neutral-500 text-sm">
                     <LoaderCircle size={16} className="animate-spin" />
-                    Checking your points…
+                    {t.bag.checkingPoints}
                   </div>
                 )}
 
@@ -388,7 +388,7 @@ export default function CartDrawer({
                               key={prize.id}
                               disabled={!unlocked}
                               onClick={() => setPrizeId(selected ? null : prize.id)}
-                              className={`w-full flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left border transition-colors ${
+                              className={`w-full flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-start border transition-colors ${
                                 selected
                                   ? "border-[#F3494A] bg-[#F3494A]/10"
                                   : unlocked
@@ -399,17 +399,17 @@ export default function CartDrawer({
                               <span>
                                 <span className="block font-bold">{prize.title}</span>
                                 <span className="block text-sm text-neutral-400">
-                                  {describePrize(prize)} · {prize.points_required} pts
+                                  {describePrize(prize, lang)} · {t.bag.pts(prize.points_required)}
                                 </span>
                               </span>
                               {selected ? (
                                 <Check size={18} className="text-[#F3494A] shrink-0" />
                               ) : !unlocked ? (
                                 <span className="text-xs text-neutral-400 shrink-0">
-                                  {prize.points_required - loyalty.points} more
+                                  {t.bag.more(prize.points_required - loyalty.points)}
                                 </span>
                               ) : (
-                                <span className="text-xs font-bold uppercase shrink-0">Redeem</span>
+                                <span className="text-xs font-bold uppercase shrink-0">{t.bag.redeem}</span>
                               )}
                             </button>
                           );
@@ -429,7 +429,7 @@ export default function CartDrawer({
               onClick={handleClose}
               className="w-full bg-white text-black py-4 rounded-xl font-black"
             >
-              Back to menu
+              {t.bag.backToMenu}
             </button>
           </div>
         ) : (
@@ -438,13 +438,13 @@ export default function CartDrawer({
               <div className="space-y-1 mb-4">
                 {/* Subtotal only matters when a reward changes it */}
                 {(totals.discount > 0 || selectedPrize) && (
-                  <Row label="Subtotal" value={money(totals.subtotal)} />
+                  <Row label={t.bag.subtotal} value={money(totals.subtotal)} />
                 )}
-                {totals.discount > 0 && <Row label="Reward" value={`-${money(totals.discount)}`} />}
+                {totals.discount > 0 && <Row label={t.bag.reward} value={`-${money(totals.discount)}`} />}
                 {selectedPrize?.type === "free_item" && (
-                  <Row label={describePrize(selectedPrize)} value="$0.00" />
+                  <Row label={describePrize(selectedPrize, lang)} value="$0.00" />
                 )}
-                <Row label="Total" value={money(totals.total)} strong />
+                <Row label={t.bag.total} value={money(totals.total)} strong />
               </div>
               {(orderError || (showErrors && !isValid)) && (
                 <p className="text-sm text-[#F3494A] mb-3">
@@ -459,7 +459,7 @@ export default function CartDrawer({
                 }`}
               >
                 {placing && <LoaderCircle size={18} className="animate-spin" />}
-                Place Order
+                {t.bag.placeOrder}
               </button>
             </div>
           )
@@ -477,7 +477,8 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
   return (
     <div className={`flex justify-between ${strong ? "text-xl font-black pt-1" : "text-sm text-neutral-400"}`}>
       <span>{label}</span>
-      <span>{value}</span>
+      {/* Keep "-$2.00" in order inside Arabic text */}
+      <span dir={/[\u0600-\u06FF]/.test(value) ? undefined : "ltr"}>{value}</span>
     </div>
   );
 }
@@ -487,7 +488,7 @@ function Field({ error, children }: { error: string; children: React.ReactNode }
   return (
     <div className="space-y-1">
       {children}
-      {error && <p className="text-xs text-[#F3494A] pl-1">{error}</p>}
+      {error && <p className="text-xs text-[#F3494A] ps-1">{error}</p>}
     </div>
   );
 }
@@ -521,7 +522,7 @@ function Input({
 
   return (
     <div className="relative">
-      <span className="absolute left-4 top-4 text-neutral-500">{icon}</span>
+      <span className="absolute start-4 top-4 text-neutral-500">{icon}</span>
 
       <Component
         value={value}
@@ -530,7 +531,7 @@ function Input({
         name={name}
         rows={textarea ? 3 : undefined}
         type={!textarea ? type : undefined}
-        className={`w-full bg-white border rounded-xl py-3 pl-12 pr-4 text-black resize-none ${
+        className={`w-full bg-white border rounded-xl py-3 ps-12 pe-4 text-black resize-none ${
           invalid ? "border-[#F3494A]" : "border-white/10"
         }`}
         autoComplete={name} // enables browser autocomplete for production

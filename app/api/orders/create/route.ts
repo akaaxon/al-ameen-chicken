@@ -6,7 +6,8 @@ import { notifyNewOrder } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
-// Errors raised by private.place_order, mapped to messages for the customer.
+// Errors raised by private.place_order. Responses carry the code too, which the
+// site turns into English or Arabic (lib/dictionary.ts); the text is a fallback.
 const ORDER_ERRORS: Record<string, string> = {
   empty_cart: "Your bag is empty.",
   invalid_quantity: "One of the quantities is invalid.",
@@ -46,10 +47,10 @@ export async function POST(req: Request) {
     const phone = normalizePhone(rawPhone);
 
     if (!phone || typeof address !== "string" || address.trim().length < 4) {
-      return NextResponse.json({ error: "Phone and address are required" }, { status: 400 });
+      return NextResponse.json({ error: "Phone and address are required", code: "invalid_input" }, { status: 400 });
     }
     if (!Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: ORDER_ERRORS.empty_cart }, { status: 400 });
+      return NextResponse.json({ error: ORDER_ERRORS.empty_cart, code: "empty_cart" }, { status: 400 });
     }
 
     // Vercel puts the client's IP first
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
       ip ? recentOrders("ip", ip) : 0,
     ]);
     if (byPhone >= MAX_PER_PHONE || byIp >= MAX_PER_IP) {
-      return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+      return NextResponse.json({ error: TOO_MANY, code: "too_many" }, { status: 429 });
     }
 
     const { data: order, error } = await supabaseChicken.rpc("place_order", {
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
 
     if (error) {
       const known = Object.keys(ORDER_ERRORS).find((code) => error.message.includes(code));
-      if (known) return NextResponse.json({ error: ORDER_ERRORS[known] }, { status: 409 });
+      if (known) return NextResponse.json({ error: ORDER_ERRORS[known], code: known }, { status: 409 });
       throw error;
     }
 

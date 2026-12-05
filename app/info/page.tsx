@@ -2,19 +2,20 @@
 
 import React from "react";
 import { Phone, MapPin, Clock, Instagram, Twitter } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 export default function ContactPage() {
+  const { t } = useLang();
   return (
     <div className="min-h-screen bg-black text-white pt-32 pb-20 selection:bg-[#F3494A] selection:text-black">
       <div className="max-w-[1400px] mx-auto px-6">
         {/* HEADER */}
         <div className="mb-16 md:mb-24">
           <h1 className="text-6xl md:text-9xl font-black uppercase tracking-tighter leading-none mb-6">
-            Find <span className="text-[#F3494A]">Us</span>
+            {t.info.titleA && `${t.info.titleA} `}<span className="text-[#F3494A]">{t.info.titleB}</span>
           </h1>
           <p className="text-neutral-500 max-w-xl font-medium uppercase tracking-[0.2em] text-xs md:text-sm">
-            Visit our flagship location or give us a call. We're open late every
-            day.
+            {t.info.intro}
           </p>
         </div>
 
@@ -25,10 +26,11 @@ export default function ContactPage() {
             <div className="space-y-8">
               <div className="group">
                 <h3 className="text-[10px] font-black uppercase text-neutral-500 tracking-widest mb-4">
-                  Phone Number
+                  {t.info.phone}
                 </h3>
                 <a
-                  href="tel:+15550001234"
+                  href="tel:+96170772324"
+                  dir="ltr"
                   className="text-4xl md:text-5xl font-bold hover:text-[#F3494A] transition-colors duration-300 tracking-tight"
                 >
                   +961 70 772 324
@@ -37,7 +39,7 @@ export default function ContactPage() {
 
               <div className="group">
                 <h3 className="text-[10px] font-black uppercase text-neutral-500 tracking-widest mb-4">
-                  Location
+                  {t.info.location}
                 </h3>
                 <p className="text-3xl md:text-4xl font-bold leading-tight">
                   <span className="text-white">
@@ -55,20 +57,18 @@ export default function ContactPage() {
     <div className="flex items-center gap-2 text-[#F3494A]">
       <Clock size={16} />
       <h4 className="text-[10px] font-black uppercase tracking-widest">
-        Opening Hours
+        {t.info.hours}
       </h4>
     </div>
     
-    <div className="space-y-1.5 border-l border-white/5 pl-4">
-      {[
-        "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"
-      ].map((day) => (
+    <div className="space-y-1.5 border-s border-white/5 ps-4">
+      {t.info.days.map((day) => (
         <div key={day} className="flex justify-between items-center gap-8 group">
           <span className="text-neutral-500 group-hover:text-neutral-300 transition-colors text-[16px] font-bold uppercase tracking-tight">
             {day}
           </span>
           <span className="text-white/90 font-mono text-[16px] font-medium">
-            Open 24 hours
+            {t.info.open24}
           </span>
         </div>
       ))}
@@ -93,7 +93,7 @@ export default function ContactPage() {
     />
 
     {/* DESIGN DECORATION */}
-    <div className="absolute bottom-10 left-10 z-10 pointer-events-none">
+    <div className="absolute bottom-10 start-10 z-10 pointer-events-none">
        <p className="text-[10px] font-black text-white/20 uppercase tracking-[0.4em]">Hadi Nasrallah Blvd</p>
     </div>
   </div>

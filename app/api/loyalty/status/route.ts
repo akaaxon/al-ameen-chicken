@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     const { phone: rawPhone } = await req.json();
     const phone = rawPhone ? normalizePhone(rawPhone) : null;
     if (rawPhone && !phone) {
-      return NextResponse.json({ error: "Invalid phone number" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid phone number", code: "invalid_phone" }, { status: 400 });
     }
 
     const [{ points, spend_carry }, prizes, dollars_per_point] = await Promise.all([

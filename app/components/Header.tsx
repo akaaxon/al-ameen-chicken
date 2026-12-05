@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
 import Link from "next/link";
 import { gsap } from "gsap";
+import { useLang } from "@/lib/i18n";
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -12,12 +13,13 @@ export default function Header() {
   const panelRef = useRef<HTMLElement>(null);
   const layersRef = useRef<HTMLDivElement>(null);
   const iconRef = useRef<HTMLSpanElement>(null);
+  const { lang, setLang, t } = useLang();
 
   const menuItems = [
-    { label: "Home", link: "/" },
-    { label: "Menu", link: "/menu" },
-    { label: "My Points", link: "/account" },
-    { label: "Info", link: "/info" },
+    { label: t.nav.home, link: "/" },
+    { label: t.nav.menu, link: "/menu" },
+    { label: t.nav.points, link: "/account" },
+    { label: t.nav.info, link: "/info" },
   ];
 
   const socialItems = [
@@ -107,8 +109,19 @@ export default function Header() {
             />
           </Link>
 
+          <div className="relative z-[120] flex items-center gap-3">
+          {/* Language toggle: always visible, labelled in the other language */}
+          <button
+            onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+            lang={lang === "ar" ? "en" : "ar"}
+            className="h-12 px-5 rounded-full bg-[#F1B135] text-black font-black text-sm hover:bg-white transition-colors"
+          >
+            {t.nav.switchTo}
+          </button>
+
           <button
             onClick={toggleMenu}
+            aria-label={t.nav.menu}
             className="relative z-[120] w-12 h-12 flex items-center justify-center bg-white/5 border border-white/10 rounded-full hover:bg-[#F3494A] hover:text-black transition-all group"
           >
             <span ref={iconRef} className="relative w-5 h-5 flex items-center justify-center pointer-events-none">
@@ -116,6 +129,7 @@ export default function Header() {
               <span className="absolute w-full h-0.5 bg-current rounded-full rotate-90"></span>
             </span>
           </button>
+          </div>
         </div>
       </header>
 
@@ -162,7 +176,7 @@ export default function Header() {
             </nav>
 
             <div className="mt-auto border-t border-white/10 pt-10">
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-500 mb-6">Connect with us</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-500 mb-6">{t.nav.connect}</p>
               <div className="flex gap-8">
                 {socialItems.map((s, i) => (
                   <a

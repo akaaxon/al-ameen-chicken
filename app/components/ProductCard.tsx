@@ -1,11 +1,25 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { getCdnUrl } from "@/lib/cdn";
+import { useLang, localizedName, localizedDescription } from "@/lib/i18n";
 
-export interface Product { id: string; category_id: string; name: string; price: number; image_url: string; description: string; }
+export interface Product {
+  id: string;
+  category_id: string;
+  name: string;
+  name_ar?: string | null;
+  name_en?: string | null;
+  price: number;
+  image_url: string;
+  description: string;
+  description_en?: string | null;
+}
 
 export default function ProductCard({ product, onAdd }: { product: Product, onAdd: () => void }) {
   const [isImageLoading, setIsImageLoading] = useState(true);
+  const { lang, t } = useLang();
+  const name = localizedName(product, lang);
+  const description = localizedDescription(product, lang);
 
   return (
     <div className="menu-card group relative flex flex-col bg-neutral-900/20 rounded-[1.5rem] md:rounded-[2.5rem] p-2.5 pb-3 md:p-4 md:pb-5 border border-white/5 hover:border-[#F3494A]/40 transition-all duration-500 hover:bg-neutral-900/40 h-full">
@@ -14,7 +28,7 @@ export default function ProductCard({ product, onAdd }: { product: Product, onAd
       <div className="relative aspect-square w-full overflow-hidden rounded-[1.2rem] md:rounded-[2rem] bg-neutral-900 shadow-xl shrink-0">
         <img
           src={getCdnUrl(product.image_url)}
-          alt={product.name}
+          alt={name}
           loading="lazy"
           // absolute inset-0 w-full h-full makes it act exactly like next/image fill
           className={`absolute inset-0 w-full h-full object-cover transition-all duration-1000 group-hover:scale-110 ${
@@ -28,18 +42,18 @@ export default function ProductCard({ product, onAdd }: { product: Product, onAd
       {/* CONTENT */}
       <div className="pt-3 px-1 md:pt-5 md:px-2 flex flex-col flex-grow">
         <h3 className="font-black text-sm md:text-xl uppercase tracking-tighter text-[#F1B135] group-hover:text-[#F3494A] transition-colors mb-1 leading-tight">
-          {product.name}
+          {name}
         </h3>
 
-        {product.description && (
+        {description && (
           <p className="text-white text-[10px] md:text-xs font-medium leading-relaxed opacity-70">
-            {product.description}
+            {description}
           </p>
         )}
 
         {/* PRICE + ADD: pinned to the bottom so prices line up across a row */}
         <div className="mt-auto pt-3 md:pt-4 flex items-center justify-between gap-2 border-t border-white/5">
-          <p className="font-black leading-none text-white">
+          <p dir="ltr" className="font-black leading-none text-white">
             <span className="text-[#F3494A] text-xs md:text-base align-top mr-0.5">$</span>
             <span className="text-lg md:text-3xl tracking-tighter">{Math.trunc(product.price)}</span>
             <span className="text-xs md:text-base text-neutral-400">.{product.price.toFixed(2).split(".")[1]}</span>
@@ -47,7 +61,7 @@ export default function ProductCard({ product, onAdd }: { product: Product, onAd
 
           <button
             onClick={(e) => { e.preventDefault(); onAdd(); }}
-            aria-label={`Add ${product.name} to bag`}
+            aria-label={t.menu.addToBag(name)}
             className="shrink-0 bg-[#F3494A] text-black w-9 h-9 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center shadow-[0_6px_20px_-6px_rgba(243,73,74,0.6)] hover:scale-105 active:scale-90 transition-transform"
           >
             <Plus size={18} strokeWidth={3} className="md:w-6 md:h-6" />

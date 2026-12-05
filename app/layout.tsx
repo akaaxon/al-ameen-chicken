@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Cairo } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import { LangProvider, type Lang } from "@/lib/i18n";
 
 const cairo = Cairo({
-  subsets: ["latin"],
+  subsets: ["latin", "arabic"],
   weight: ["400", "700", "900"],
   variable: "--font-cairo",
 });
@@ -33,17 +35,22 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Arabic unless the visitor switched to English (the toggle sets this cookie)
+  const lang: Lang = (await cookies()).get("lang")?.value === "en" ? "en" : "ar";
+
   return (
-    <html>
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
       <body className={`${cairo.variable} antialiased bg-black text-white`}>
-        <Header /> 
-        {children}
-        <Footer />
+        <LangProvider initial={lang}>
+          <Header />
+          {children}
+          <Footer />
+        </LangProvider>
       </body>
     </html>
   );
