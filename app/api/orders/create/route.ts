@@ -3,6 +3,7 @@ import { supabaseChicken } from "@/lib/supabase";
 import { getPoints, normalizePhone } from "@/lib/loyalty-server";
 import { DELIVERY_FEE } from "@/lib/loyalty";
 import { notifyNewOrder } from "@/lib/telegram";
+import { sendOrderToMouvPOS } from "@/lib/mouvpos";
 
 export const dynamic = "force-dynamic";
 
@@ -80,8 +81,9 @@ export async function POST(req: Request) {
 
     if (ip) await supabaseChicken.from("orders").update({ ip }).eq("id", order.id);
 
-    // Alert the shop on Telegram after the response is sent, so the customer never waits on it.
-    after(() => notifyNewOrder(order));
+    // Alert the shop on Telegram and send the order to MouvPOS after the response
+    // is sent, so the customer never waits on either.
+    after(() => Promise.all([notifyNewOrder(order), sendOrderToMouvPOS(order)]));
 
     return NextResponse.json({
       id: order.id, // kept by the browser to check this order's status later
